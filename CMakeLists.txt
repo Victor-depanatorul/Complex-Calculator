@@ -11,4 +11,6 @@ add_executable(Polinoame main.cpp
         include/complex.hpp
         include/exact_divide.hpp
         src/calculator.cpp
-        include/calculator.hpp)
+        include/calculator.hpp
+        src/BigInt.cpp
+        include/BigInt.hpp)

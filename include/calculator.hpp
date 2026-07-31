@@ -7,20 +7,28 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <iostream>
 #include <unordered_set>
+#include <variant>
+
+#include "rational.hpp"
 
 enum class TokenType {
-    Int,
-    Float,
+    Number,
     Operator,
+    UnaryOperator,
     LPAR,
-    RPAR
+    RPAR,
+    Invalid
 };
 
 struct Token {
     TokenType type;
-    std::string value;
-    Token(TokenType type, std::string value) : type(type), value(std::move(value)) {}
+    std::variant<rational, std::string> value;
+    Token(TokenType type, std::string value) : type(type), value(std::move(value)) {
+        if (type == TokenType::Number) {std::cerr << "Token type is not Number!\n"; this->value = "";}
+    }
+    Token(const rational& value) : type(TokenType::Number), value(value) {}
 };
 
 class calculator {
@@ -29,10 +37,13 @@ class calculator {
     static std::vector<Token> infix_to_postfix(const std::vector<Token>& infix);
     static uint8_t get_precedence(const Token& c);
     static bool isRightAssociative(const Token& c) {
-        return c.type == TokenType::Operator && c.value == "^";
+        if (c.type == TokenType::UnaryOperator) return true;
+        return c.type == TokenType::Operator && std::get<std::string>(c.value) == "^";
     }
     calculator() = default;
-    static double aplica(double a, double b, const std::string& op);
+    static Token aplicaUnar(const Token& a, const std::string& op);
+    static Token aplica(const Token& a, const Token& b, const std::string& op);
+
     public:
 
     static calculator& get_calculator() {
@@ -40,7 +51,7 @@ class calculator {
         return calculator;
     }
 
-    static double evaluate(const std::vector<Token>& infix);
+    static rational evaluate(const std::vector<Token>& infix);
 };
 
 
