@@ -6,6 +6,7 @@
 #define POLINOAME_RATIONAL_H
 
 #include <iosfwd>
+#include <optional>
 #include <type_traits>
 #include <utility>
 #include "BigInt.hpp"
@@ -49,15 +50,15 @@ public:
     }
 
     template <typename T> requires std::is_floating_point_v<T>
-    operator T() const {return numarator/numitor;}
+    explicit operator T() const {return numarator/numitor;}
     [[nodiscard]] rational invers() const;
 
     template <typename T> requires(std::is_arithmetic_v<T>)
-    operator T() const {
+    explicit operator T() const {
         return static_cast<T>(numarator)/static_cast<T>(numitor);
     }
 
-    operator BigInt() const {
+    explicit operator BigInt() const {
         if (is_int()) return BigInt{numarator};
         return BigInt{numarator / numitor};
     }
@@ -65,6 +66,10 @@ public:
     static rational abs(const rational& a) {rational res = (a < rational{}) ? -a : a; return res;}
     static rational pow(const rational& a, const rational& b);
 
+    friend std::optional<rational> try_exact_divide(const rational& a, const rational& b) {
+        if (b == rational{}) return std::nullopt;
+        return a / b;
+    }
     [[nodiscard]] bool is_int() const {return numitor == 1;}
     friend rational operator+(const rational& a, const rational& b);
     friend rational operator-(const rational& a);

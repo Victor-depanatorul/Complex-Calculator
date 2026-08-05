@@ -13,8 +13,8 @@ inline std::string str_val(Token t) {
     return std::get<std::string>(t.value);
 }
 
-inline rational rational_val(Token t) {
-    return std::get<rational>(t.value);
+inline complex<rational> complex_val(Token t) {
+    return std::get<complex<rational>>(t.value);
 }
 
 uint8_t calculator::get_precedence(const Token& c) {
@@ -86,10 +86,10 @@ std::vector<Token> tokenize(const std::string& s) {
                (std::tolower(static_cast<unsigned char>(s[i + 1])) == 'x' ||
                 std::tolower(static_cast<unsigned char>(s[i + 1])) == 'o' ||
                 std::tolower(static_cast<unsigned char>(s[i + 1])) == 'b')) {
-                unsigned char prefix = std::tolower(static_cast<unsigned char>(s[i + 1]));
+                char prefix = static_cast<char>(std::tolower(static_cast<unsigned char>(s[i + 1])));
                 baza = (prefix == 'x') ? 16 : (prefix == 'o') ? 8 : 2;
                 j = i + 2;
-                prec.push_back(static_cast<char>(prefix));
+                prec.push_back(prefix);
                 }
             std::string nr;
             bool digitFound = false;
@@ -104,7 +104,7 @@ std::vector<Token> tokenize(const std::string& s) {
                 while (j < s.size() && (esteCifraBaza(s[j], baza) || s[j] == '.')) {
                     if (s[j] == '.') {
                         std::cerr << "Numarul are deja prea multe puncte\n";
-                        result.emplace_back(TokenType::Invalid, nr + '.');
+                        result.emplace_back(TokenType::Invalid, nr);
                         return result;
                     }
                     digitFound = true;
@@ -112,14 +112,20 @@ std::vector<Token> tokenize(const std::string& s) {
                     ++j;
                 }
             }
+            bool is_complex = (j < s.size() && s[j] == 'i');
+            j += is_complex;
             i = j - 1;
             if (!digitFound) {
                 std::cerr << "Numarul nu are cifre\n";
                 result.emplace_back(TokenType::Invalid, nr);
                 return result;
             }
-            result.emplace_back(rational{prec.append(nr)});
+            rational res = rational{prec.append(nr)};
+            if (is_complex) result.emplace_back(complex<rational>{rational{}, res});
+            else result.emplace_back(complex<rational>{res});
+
         }
+        else if (s[i] == 'i') result.emplace_back(complex<rational>{rational{}, rational{1}});
         else {
             std::cerr << "Caracter necunoscut\n";
             result.emplace_back(TokenType::Invalid, std::string(1, s[i]));
@@ -161,38 +167,34 @@ std::vector<Token> calculator::infix_to_postfix(const std::vector<Token>& infix)
 }
 
 Token calculator::aplicaUnar(const Token& a, const std::string& op) {
-    rational val_a{rational_val(a)};
+    complex<rational> val_a{complex_val(a)};
     if (op == "+") return Token{val_a};
     if (op == "-") return Token{-val_a};
     return Token{TokenType::Invalid, op};
 }
 
 Token calculator::aplica(const Token& a, const Token& b, const std::string& op) {
-    rational val_a{rational_val(a)}, val_b{rational_val(b)};
+    complex<rational> val_a{complex_val(a)}, val_b{complex_val(b)};
     if (op == "+") return Token{val_a + val_b};
     if (op == "-") return Token{val_a - val_b};
     if (op == "*") return Token{val_a * val_b};
     if (op == "/") {
-        if (val_b == rational{0}) {
+        if (val_b == complex<rational>{}) {
             std::cerr << "Impartire la zero\n";
             return Token{TokenType::Invalid, op};
         }
         return Token{val_a / val_b};
     }
-    if (op == "%") {
-        if (!val_a.is_int() || !val_b.is_int()) std::cerr << "Nu se poate aplica operatorul % pe float-uri\n";
-        else if (val_b == rational{0}) std::cerr << "Modulo la zero\n";
-        else return Token{val_a % val_b};
-    }
-    if (op == "^") return rational::pow(val_a, val_b);
+    if (op == "%") return Token{val_a % val_b};
+    // if (op == "^") return rational::pow(val_a, val_b);
     return Token{TokenType::Invalid, op};
 }
 
-rational calculator::evaluate(const std::vector<Token>& infix) {
+complex<rational> calculator::evaluate(const std::vector<Token> &infix) {
     for (const Token& t : infix) {
         if (t.type == TokenType::Invalid) {
             std::cerr << "Expresie invalida\n";
-            return rational{};
+            return complex<rational>{};
         }
     }
     std::vector<Token> postfix = infix_to_postfix(infix);
@@ -204,35 +206,35 @@ rational calculator::evaluate(const std::vector<Token>& infix) {
         else if (t.type == TokenType::UnaryOperator) {
             if (st.empty()) {
                 std::cerr << "Expresie invalida\n";
-                return rational{};
+                return complex<rational>{};
             }
             Token a = st.top(); st.pop();
             Token rezultat = aplicaUnar(a, str_val(t));
             if (rezultat.type == TokenType::Invalid) {
                 std::cerr << "Operatie invalida\n";
-                return rational{};
+                return complex<rational>{};
             }
             st.push(rezultat);
         }
         else if (t.type == TokenType::Operator) {
             if (st.size() < 2) {
                 std::cerr << "Expresie invalida\n";
-                return std::nan("");
+                return complex<rational>{};
             }
             Token b = st.top(); st.pop();
             Token a = st.top(); st.pop();
             Token rezultat = aplica(a, b, str_val(t));
             if (rezultat.type == TokenType::Invalid) {
                 std::cerr << "Operatie invalida\n";
-                return std::nan("");
+                return complex<rational>{};
             }
             st.push(rezultat);
         }
     }
     if (st.size() != 1) {
         std::cerr << "Expresie invalida\n";
-        return std::nan("");
+        return complex<rational>{};
     }
-    return rational_val(st.top());
+    return complex_val(st.top());
 }
 

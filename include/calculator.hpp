@@ -8,9 +8,9 @@
 #include <vector>
 #include <cstdint>
 #include <iostream>
-#include <unordered_set>
 #include <variant>
 
+#include "complex.hpp"
 #include "rational.hpp"
 
 enum class TokenType {
@@ -24,15 +24,15 @@ enum class TokenType {
 
 struct Token {
     TokenType type;
-    std::variant<rational, std::string> value;
+    std::variant<complex<rational>, std::string> value;
+
     Token(TokenType type, std::string value) : type(type), value(std::move(value)) {
         if (type == TokenType::Number) {std::cerr << "Token type is not Number!\n"; this->value = "";}
     }
-    Token(const rational& value) : type(TokenType::Number), value(value) {}
+    Token(const complex<rational>& value) : type(TokenType::Number), value(value) {}
 };
 
 class calculator {
-    static const std::unordered_set<char> operators;
 
     static std::vector<Token> infix_to_postfix(const std::vector<Token>& infix);
     static uint8_t get_precedence(const Token& c);
@@ -51,7 +51,7 @@ class calculator {
         return calculator;
     }
 
-    static rational evaluate(const std::vector<Token>& infix);
+    static complex<rational> evaluate(const std::vector<Token> &infix);
 };
 
 

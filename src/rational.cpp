@@ -8,7 +8,7 @@
 #include <sstream>
 
 BigInt rational::gcd(BigInt a, BigInt b) {
-    while (b != 0) {
+    while (!b.zero()) {
         BigInt r = a%b;
         a = b;
         b = r;
@@ -145,7 +145,7 @@ bool operator>(const rational& a, const rational& b) {
 }
 
 bool operator==(const rational& a, const rational& b) {
-    return  a<=b && b<=a;
+    return  a.numarator == b.numarator && a.numitor == b.numitor;
 }
 
 bool operator!=(const rational& a, const rational& b) {

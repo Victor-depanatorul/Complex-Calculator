@@ -5,6 +5,7 @@
 #ifndef BIGINTS_BIGINT_HPP
 #define BIGINTS_BIGINT_HPP
 #include <cstdint>
+#include <iostream>
 #include <vector>
 #include <string>
 #include <type_traits>
@@ -75,6 +76,7 @@ public:
         aux.sign = static_cast<int8_t>(-sign);
         return aux;
     }
+
 
     friend BigInt operator-(const BigInt& lhs, const BigInt& rhs);
     friend BigInt operator*(const BigInt& lhs, const BigInt& rhs);
