@@ -60,6 +60,8 @@ public:
         return std::sqrt(abs2());
     }
 
+    [[nodiscard]] const T& real() const { return r; }
+    [[nodiscard]] const T& imag() const { return i; }
     [[nodiscard]] complex conjugate() const { return {r, -i}; }
 
     friend std::optional<complex> try_exact_divide(complex a, complex b) {
@@ -100,12 +102,15 @@ public:
             std::cerr << "Modulo division by zero\n";
             return complex{};
         }
+        // numere reale: restul obisnuit, cu semnul deimpartitului (ca in C++)
+        if (a.i == T{} && b.i == T{}) return complex{a.r % b.r};
         complex bc = b.conjugate();
         T N = (b * bc).r;
 
+        // catul rotunjit la cel mai apropiat intreg; (num - rem) / den e exact si pentru T = rational
         auto round_div = [](T num, T den) -> T {
-            T q = num / den;
             T rem = num % den;
+            T q = (num - rem) / den;
             if (rem < T{}) rem = -rem;
             if (T{2} * rem >= den) {
                 q += (num >= T{}) ? T{1} : -T{1};
@@ -131,9 +136,12 @@ public:
 
     friend std::ostream& operator<<(std::ostream& os, complex z) {
         if (z.i == T{}) return os << z.r;
-        if (z.r != T{}) os << z.r;
-        if (z.i == T{1} || z.i == T{-1}) return os << (z.i < T{} ? "-" : "") << "i";
-        return os << (z.i < T{} ? "-" : "+") << (z.i < T{} ? -z.i : z.i) << "i";
+        bool neg = z.i < T{};
+        if (z.r != T{}) os << z.r << (neg ? "-" : "+");
+        else if (neg) os << "-";
+        T m = neg ? -z.i : z.i;
+        if (m != T{1}) os << m;
+        return os << "i";
     }
 
     friend std::istream& operator>>(std::istream& is, complex& z) {

@@ -67,7 +67,7 @@ public:
     }
     BigInt(const std::string& num);
 
-    static BigInt abs(const BigInt& x) {BigInt res = x; res.sign = static_cast<int8_t>(-res.sign) ;return res;}
+    static BigInt abs(const BigInt& x) {BigInt res = x; res.sign = 1; return res;}
     static BigInt pow(const BigInt& x, const BigInt& y);
 
     friend BigInt operator+(const BigInt& lhs, const BigInt& rhs);

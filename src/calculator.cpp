@@ -178,15 +178,41 @@ Token calculator::aplica(const Token& a, const Token& b, const std::string& op) 
     if (op == "+") return Token{val_a + val_b};
     if (op == "-") return Token{val_a - val_b};
     if (op == "*") return Token{val_a * val_b};
-    if (op == "/") {
-        if (val_b == complex<rational>{}) {
-            std::cerr << "Impartire la zero\n";
+    if ((op == "/" || op == "%") && val_b == complex<rational>{}) {
+        std::cerr << "Impartire la zero\n";
+        return Token{TokenType::Invalid, op};
+    }
+    if (op == "/") return Token{val_a / val_b};
+    if (op == "%") {
+        if (!val_a.real().is_int() || !val_a.imag().is_int() || !val_b.real().is_int() || !val_b.imag().is_int()) {
+            std::cerr << "Operatorul % cere numere intregi sau intregi Gaussieni\n";
             return Token{TokenType::Invalid, op};
         }
-        return Token{val_a / val_b};
+        return Token{val_a % val_b};
     }
-    if (op == "%") return Token{val_a % val_b};
-    // if (op == "^") return rational::pow(val_a, val_b);
+    if (op == "^") {
+        if (val_b.imag() != rational{}) {
+            std::cerr << "Exponentii complecsi nu sunt inca implementati\n";
+            return Token{TokenType::Invalid, op};
+        }
+        const rational& e = val_b.real();
+        if (val_a.imag() == rational{}) {
+            auto rez = rational::pow(val_a.real(), e);
+            if (!rez) return Token{TokenType::Invalid, op};
+            return Token{complex<rational>{*rez}};
+        }
+        if (!e.is_int()) {
+            std::cerr << "Radacinile numerelor complexe nu sunt inca implementate\n";
+            return Token{TokenType::Invalid, op};
+        }
+        // ridicare la putere prin ridicari repetate la patrat; baza e nenula, deci inversul exista
+        complex<rational> rez{rational{1}}, baza = val_a;
+        for (BigInt n = BigInt::abs(static_cast<BigInt>(e)); !n.zero(); n >>= 1) {
+            if (n % 2 != 0) rez *= baza;
+            baza *= baza;
+        }
+        return Token{e < rational{} ? complex<rational>{rational{1}} / rez : rez};
+    }
     return Token{TokenType::Invalid, op};
 }
 

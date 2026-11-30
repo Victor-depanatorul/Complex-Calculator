@@ -160,48 +160,47 @@ bool operator>=(const rational& a, const rational& b) {
     return b <= a;
 }
 
-rational rational::pow(const rational &a, const rational &b) {
+std::optional<rational> rational::pow(const rational &a, const rational &b) {
+    if (a == rational{}) {
+        if (b > rational{}) return rational{};
+        std::cerr << "0 la o putere nepozitiva nu este definit\n";
+        return std::nullopt;
+    }
     rational baza{a}, exponent{b};
     if (exponent < rational{}) { baza = baza.invers(); exponent = -exponent; }
 
     bool bazaNegativa = baza.numarator < BigInt{0};
+    if (bazaNegativa && exponent.numitor % BigInt{2} == BigInt{0}) {
+        std::cerr << "Radacina de ordin par dintr-un numar negativ nu exista in R\n";
+        return std::nullopt;
+    }
     BigInt magNum = bazaNegativa ? -baza.numarator : baza.numarator;
 
     BigInt targetNum = BigInt::pow(magNum, exponent.numarator);
     BigInt targetDen = BigInt::pow(baza.numitor, exponent.numarator);
 
-    auto radacinaApropiata = [](const BigInt& target, const BigInt& q) -> BigInt {
+    auto radacinaExacta = [](const BigInt& target, const BigInt& q) -> std::optional<BigInt> {
+        if (q == BigInt{1}) return target;
         BigInt st{1}, dr{target};
         while (st <= dr) {
             BigInt mid = (dr + st) >> 1;
             BigInt crt = BigInt::pow(mid, q);
             if (crt == target) return mid;
-            else if (crt < target) st = mid + 1;
+            if (crt < target) st = mid + 1;
             else dr = mid - 1;
         }
-        if (dr.zero() || dr < BigInt{0}) return st;
-        BigInt distFloor = target - BigInt::pow(dr, q);
-        BigInt distCeil = BigInt::pow(st, q) - target;
-        return distFloor <= distCeil ? dr : st;
+        return std::nullopt;
     };
 
-    rational res;
-    res.numarator = radacinaApropiata(targetNum, exponent.numitor);
-    res.numitor = radacinaApropiata(targetDen, exponent.numitor);
-
-    if (bazaNegativa) {
-        bool qParImpar = false;
-        BigInt q = exponent.numitor, doi{2};
-        qParImpar = (q % doi == BigInt{0});
-        if (qParImpar) {
-            std::cerr << "Radacina de ordin par dintr-un numar negativ nu exista in R\n";
-            return rational{};
-        }
-        res.numarator = -res.numarator;
+    auto num = radacinaExacta(targetNum, exponent.numitor);
+    auto den = radacinaExacta(targetDen, exponent.numitor);
+    if (!num || !den) {
+        std::cerr << "Rezultatul este irational (inca neimplementat)\n";
+        return std::nullopt;
     }
 
+    rational res;
+    res.numarator = bazaNegativa ? -*num : *num;
+    res.numitor = *den;
     return res;
 }
-
-
-

@@ -64,7 +64,8 @@ public:
     }
 
     static rational abs(const rational& a) {rational res = (a < rational{}) ? -a : a; return res;}
-    static rational pow(const rational& a, const rational& b);
+    // rezultat exact sau nullopt (0 la putere nepozitiva, radacina para din negativ, rezultat irational)
+    static std::optional<rational> pow(const rational& a, const rational& b);
 
     friend std::optional<rational> try_exact_divide(const rational& a, const rational& b) {
         if (b == rational{}) return std::nullopt;
